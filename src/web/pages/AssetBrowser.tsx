@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import type {
   ConferenceSummary,
   EventSummary,
@@ -11,8 +11,11 @@ import type {
 
 export const AssetBrowser: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [conferences, setConferences] = useState<ConferenceSummary[]>([]);
-  const [selectedConference, setSelectedConference] = useState<string | null>(null);
+  const [selectedConference, setSelectedConference] = useState<string | null>(
+    searchParams.get("conference")
+  );
   const [events, setEvents] = useState<EventSummary[]>([]);
   const [speakers, setSpeakers] = useState<SpeakerSummary[]>([]);
   const [posters, setPosters] = useState<PosterSummary[]>([]);
@@ -33,12 +36,22 @@ export const AssetBrowser: React.FC = () => {
 
   const filteredEvents = events.filter((e) => activeTiers.has(e.tier));
 
+  // Sync conference to URL
+  useEffect(() => {
+    const params: Record<string, string> = {};
+    if (selectedConference) params.conference = selectedConference;
+    setSearchParams(params, { replace: true });
+  }, [selectedConference]);
+
   useEffect(() => {
     fetch("/api/assets/conferences")
       .then((r) => r.json())
       .then((data: ConferenceSummary[]) => {
         setConferences(data);
-        // Auto-select most recent conference by start date that's on or before today
+        // If URL has a conference param, use it; otherwise auto-select
+        if (selectedConference && data.some((c) => c.id === selectedConference)) {
+          return; // already set from URL
+        }
         const today = new Date().toISOString().slice(0, 10);
         const pastOrCurrent = data
           .filter((c) => c.startDate && c.startDate <= today)
@@ -46,7 +59,6 @@ export const AssetBrowser: React.FC = () => {
         if (pastOrCurrent.length > 0) {
           setSelectedConference(pastOrCurrent[0].id);
         } else if (data.length > 0) {
-          // fallback to nearest upcoming
           const upcoming = data
             .filter((c) => c.startDate)
             .sort((a, b) => a.startDate.localeCompare(b.startDate));

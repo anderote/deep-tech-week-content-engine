@@ -33,43 +33,42 @@ const defaultTheme: ThemeConfig = {
 };
 
 export const RenderPreview: React.FC = () => {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [conferences, setConferences] = useState<ConferenceSummary[]>([]);
-  const [selectedConference, setSelectedConference] = useState<string | null>(null);
+  const [selectedConference, setSelectedConference] = useState<string | null>(
+    searchParams.get("conference")
+  );
   const [events, setEvents] = useState<EventSummary[]>([]);
   const [selectedEvent, setSelectedEvent] = useState<EventSummary | null>(null);
   const [format, setFormat] = useState<OutputFormat>("landscape");
   const [rendering, setRendering] = useState(false);
   const [renderStatus, setRenderStatus] = useState<string | null>(null);
-  const [initialized, setInitialized] = useState(false);
+  const pendingEventId = searchParams.get("event");
 
-  // Load conferences, then apply URL params
+  // Sync selection state to URL
+  useEffect(() => {
+    const params: Record<string, string> = {};
+    if (selectedConference) params.conference = selectedConference;
+    if (selectedEvent) params.event = selectedEvent.id;
+    setSearchParams(params, { replace: true });
+  }, [selectedConference, selectedEvent]);
+
   useEffect(() => {
     fetch("/api/assets/conferences")
       .then((r) => r.json())
-      .then((data: ConferenceSummary[]) => {
-        setConferences(data);
-        const confParam = searchParams.get("conference");
-        if (confParam && data.some((c) => c.id === confParam)) {
-          setSelectedConference(confParam);
-        }
-      });
+      .then(setConferences);
   }, []);
 
-  // When events load, auto-select from URL param
   useEffect(() => {
     if (!selectedConference) return;
     fetch(`/api/assets/conferences/${selectedConference}/events`)
       .then((r) => r.json())
       .then((data: EventSummary[]) => {
         setEvents(data);
-        if (!initialized) {
-          const eventParam = searchParams.get("event");
-          if (eventParam) {
-            const match = data.find((e) => e.id === eventParam);
-            if (match) setSelectedEvent(match);
-          }
-          setInitialized(true);
+        // Auto-select event from URL on first load
+        if (pendingEventId && !selectedEvent) {
+          const match = data.find((e) => e.id === pendingEventId);
+          if (match) setSelectedEvent(match);
         }
       });
   }, [selectedConference]);
@@ -142,9 +141,10 @@ export const RenderPreview: React.FC = () => {
       <div style={{ display: "flex", gap: 12, marginBottom: 24, flexWrap: "wrap" }}>
         <select
           value={selectedConference ?? ""}
-          onChange={(e) => {
-            setSelectedConference(e.target.value || null);
+          onChange={(ev) => {
+            setSelectedConference(ev.target.value || null);
             setSelectedEvent(null);
+            setEvents([]);
           }}
           style={{ background: "#16213e", color: "#e0e0e0", border: "1px solid #1a1a3e", borderRadius: 6, padding: "8px 12px" }}
         >
