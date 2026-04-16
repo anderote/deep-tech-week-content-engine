@@ -3,6 +3,8 @@ import {
   fetchConferences,
   fetchEvents,
   fetchSpeakers,
+  fetchEventSpeakers,
+  fetchEventPosters,
   fetchPosters,
   fetchPosterStyles,
   fetchArtwork,
@@ -51,6 +53,24 @@ router.get("/conferences/:id/artwork", async (req, res) => {
   try {
     const artwork = await fetchArtwork(req.params.id);
     res.json(artwork);
+  } catch (err) {
+    res.status(500).json({ error: String(err) });
+  }
+});
+
+router.get("/events/:id/speakers", async (req, res) => {
+  try {
+    const speakers = await fetchEventSpeakers(req.params.id);
+    res.json(speakers);
+  } catch (err) {
+    res.status(500).json({ error: String(err) });
+  }
+});
+
+router.get("/events/:id/posters", async (req, res) => {
+  try {
+    const posters = await fetchEventPosters(req.params.id);
+    res.json(posters);
   } catch (err) {
     res.status(500).json({ error: String(err) });
   }

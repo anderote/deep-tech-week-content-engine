@@ -42,6 +42,7 @@ export const RenderPreview: React.FC = () => {
   const [selectedEvent, setSelectedEvent] = useState<EventSummary | null>(null);
   const [format, setFormat] = useState<OutputFormat>("landscape");
   const [speakers, setSpeakers] = useState<SpeakerSummary[]>([]);
+  const [posterUrls, setPosterUrls] = useState<string[]>([]);
   const [rendering, setRendering] = useState(false);
   const [renderStatus, setRenderStatus] = useState<string | null>(null);
   const pendingEventId = searchParams.get("event");
@@ -60,12 +61,25 @@ export const RenderPreview: React.FC = () => {
       .then(setConferences);
   }, []);
 
+  // Fetch event-specific speakers and posters when event changes
   useEffect(() => {
-    if (!selectedConference) return;
-    fetch(`/api/assets/conferences/${selectedConference}/speakers`)
+    if (!selectedEvent) {
+      setSpeakers([]);
+      setPosterUrls([]);
+      return;
+    }
+    fetch(`/api/assets/events/${selectedEvent.id}/speakers`)
       .then((r) => r.json())
       .then(setSpeakers)
       .catch(console.error);
+    fetch(`/api/assets/events/${selectedEvent.id}/posters`)
+      .then((r) => r.json())
+      .then(setPosterUrls)
+      .catch(console.error);
+  }, [selectedEvent]);
+
+  useEffect(() => {
+    if (!selectedConference) return;
     fetch(`/api/assets/conferences/${selectedConference}/events`)
       .then((r) => r.json())
       .then((data: EventSummary[]) => {
@@ -106,7 +120,8 @@ export const RenderPreview: React.FC = () => {
       : "",
     eventVenue: selectedEvent?.venue ?? undefined,
     conferenceName: conference?.name ?? "Deep Tech Week",
-    speakers: speakers.slice(0, 5).map((s) => ({
+    posterUrls,
+    speakers: speakers.map((s) => ({
       name: s.name,
       title: s.title ?? undefined,
       company: s.company ?? undefined,

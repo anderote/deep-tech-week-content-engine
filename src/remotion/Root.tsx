@@ -45,6 +45,7 @@ const defaultProps: EventIntroProps = {
     square: "https://placehold.co/1080x1080/1a1a2e/FFDC47?text=Square+Artwork",
     tall: "https://placehold.co/1080x1920/1a1a2e/FFDC47?text=Tall+Artwork",
   },
+  posterUrls: [],
   theme: defaultTheme,
   durationInFrames: INTRO_DURATION_SECONDS * DEFAULT_FPS,
   fps: DEFAULT_FPS,

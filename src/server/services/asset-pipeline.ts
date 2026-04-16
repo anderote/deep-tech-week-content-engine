@@ -150,6 +150,53 @@ export async function fetchSpeakers(
     });
 }
 
+export async function fetchEventSpeakers(
+  eventId: string
+): Promise<SpeakerSummary[]> {
+  const { data, error } = await supabase
+    .from("event_speakers")
+    .select(
+      "speaker_id, role, talk_title, speakers(id, name, title, company, image_url, tags)"
+    )
+    .eq("event_id", eventId)
+    .order("display_order", { ascending: true });
+
+  if (error) throw error;
+
+  return (data ?? [])
+    .filter((row) => row.speakers)
+    .map((row) => {
+      const s = row.speakers as any;
+      return {
+        id: s.id,
+        name: s.name,
+        title: s.title,
+        company: s.company,
+        imageUrl: s.image_url,
+        tags: s.tags ?? [],
+      };
+    });
+}
+
+export async function fetchEventPosters(
+  eventId: string
+): Promise<string[]> {
+  const { data, error } = await supabase
+    .from("image_generations")
+    .select("metadata")
+    .eq("event_id", eventId)
+    .eq("generation_type", "poster");
+
+  if (error) throw error;
+
+  const urls = new Set<string>();
+  for (const row of data ?? []) {
+    const url = (row.metadata as any)?.result_url;
+    if (url) urls.add(url);
+  }
+  return Array.from(urls);
+}
+
 export async function fetchPosters(
   conferenceId: string
 ): Promise<PosterSummary[]> {
