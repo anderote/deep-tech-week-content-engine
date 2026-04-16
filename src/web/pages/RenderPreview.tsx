@@ -1,0 +1,208 @@
+import React, { useState, useEffect } from "react";
+import { Player } from "@remotion/player";
+import { EventIntro } from "../../remotion/compositions/EventIntro.js";
+import {
+  FORMAT_DIMENSIONS,
+  DEFAULT_FPS,
+  INTRO_DURATION_SECONDS,
+} from "../../remotion/lib/types.js";
+import type {
+  EventIntroProps,
+  OutputFormat,
+  ThemeConfig,
+} from "../../remotion/lib/types.js";
+import type { ConferenceSummary, EventSummary } from "../../shared/api-types.js";
+
+const defaultTheme: ThemeConfig = {
+  conferenceId: "preview",
+  name: "Deep Tech Week",
+  colors: {
+    primary: "#FFDC47",
+    secondary: "#1a1a2e",
+    accent: "#FFDC47",
+    background: "#0a0a1a",
+    text: "#ffffff",
+  },
+  typography: {
+    headingFont: "Inter, sans-serif",
+    bodyFont: "Inter, sans-serif",
+  },
+  motionStyle: "cinematic",
+  posterStyle: { name: "Futurist", referenceArtists: [], mood: "visionary" },
+};
+
+export const RenderPreview: React.FC = () => {
+  const [conferences, setConferences] = useState<ConferenceSummary[]>([]);
+  const [selectedConference, setSelectedConference] = useState<string | null>(null);
+  const [events, setEvents] = useState<EventSummary[]>([]);
+  const [selectedEvent, setSelectedEvent] = useState<EventSummary | null>(null);
+  const [format, setFormat] = useState<OutputFormat>("landscape");
+  const [rendering, setRendering] = useState(false);
+  const [renderStatus, setRenderStatus] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/assets/conferences")
+      .then((r) => r.json())
+      .then(setConferences);
+  }, []);
+
+  useEffect(() => {
+    if (!selectedConference) return;
+    fetch(`/api/assets/conferences/${selectedConference}/events`)
+      .then((r) => r.json())
+      .then(setEvents);
+  }, [selectedConference]);
+
+  const conference = conferences.find((c) => c.id === selectedConference);
+
+  const theme: ThemeConfig = conference
+    ? {
+        ...defaultTheme,
+        conferenceId: conference.id,
+        name: conference.name,
+        colors: {
+          ...defaultTheme.colors,
+          primary: conference.primaryColor ?? defaultTheme.colors.primary,
+          accent: conference.accentHex ?? defaultTheme.colors.accent,
+        },
+      }
+    : defaultTheme;
+
+  const introProps: EventIntroProps = {
+    eventName: selectedEvent?.name ?? "Select an event",
+    eventTagline: selectedEvent?.tagline ?? undefined,
+    eventDate: selectedEvent?.startTime
+      ? new Date(selectedEvent.startTime).toLocaleDateString("en-US", {
+          weekday: "long",
+          month: "long",
+          day: "numeric",
+          year: "numeric",
+        })
+      : "",
+    eventVenue: selectedEvent?.venue ?? undefined,
+    speakers: [],
+    artworkPath:
+      selectedEvent?.tileImageUrl ??
+      selectedEvent?.posterImageUrl ??
+      "https://placehold.co/1920x1080/1a1a2e/FFDC47?text=Select+Event",
+    theme,
+    durationInFrames: INTRO_DURATION_SECONDS * DEFAULT_FPS,
+    fps: DEFAULT_FPS,
+  };
+
+  const dims = FORMAT_DIMENSIONS[format];
+  const playerScale = Math.min(800 / dims.width, 500 / dims.height);
+
+  const handleRender = async () => {
+    if (!selectedEvent) return;
+    setRendering(true);
+    setRenderStatus("Submitting render job...");
+    try {
+      const compositionId = `event-intro-${format}`;
+      const res = await fetch("/api/jobs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ compositionId, props: introProps, format }),
+      });
+      const job = await res.json();
+      setRenderStatus(`Job ${job.id} queued. Check Outputs page for results.`);
+    } catch (err) {
+      setRenderStatus(`Render failed: ${err}`);
+    } finally {
+      setRendering(false);
+    }
+  };
+
+  return (
+    <div>
+      <h2 style={{ marginBottom: 16 }}>Render Preview</h2>
+
+      {/* Controls */}
+      <div style={{ display: "flex", gap: 12, marginBottom: 24, flexWrap: "wrap" }}>
+        <select
+          value={selectedConference ?? ""}
+          onChange={(e) => {
+            setSelectedConference(e.target.value || null);
+            setSelectedEvent(null);
+          }}
+          style={{ background: "#16213e", color: "#e0e0e0", border: "1px solid #1a1a3e", borderRadius: 6, padding: "8px 12px" }}
+        >
+          <option value="">Conference...</option>
+          {conferences.map((c) => (
+            <option key={c.id} value={c.id}>{c.name}</option>
+          ))}
+        </select>
+
+        <select
+          value={selectedEvent?.id ?? ""}
+          onChange={(e) => setSelectedEvent(events.find((ev) => ev.id === e.target.value) ?? null)}
+          style={{ background: "#16213e", color: "#e0e0e0", border: "1px solid #1a1a3e", borderRadius: 6, padding: "8px 12px" }}
+        >
+          <option value="">Event...</option>
+          {events.map((e) => (
+            <option key={e.id} value={e.id}>{e.name}</option>
+          ))}
+        </select>
+
+        <select
+          value={format}
+          onChange={(e) => setFormat(e.target.value as OutputFormat)}
+          style={{ background: "#16213e", color: "#e0e0e0", border: "1px solid #1a1a3e", borderRadius: 6, padding: "8px 12px" }}
+        >
+          <option value="landscape">Landscape (1920x1080)</option>
+          <option value="portrait">Portrait (1080x1920)</option>
+          <option value="square">Square (1080x1080)</option>
+        </select>
+
+        <button
+          onClick={handleRender}
+          disabled={rendering || !selectedEvent}
+          style={{
+            background: "#FFDC47",
+            color: "#0a0a1a",
+            border: "none",
+            borderRadius: 6,
+            padding: "8px 16px",
+            fontWeight: 600,
+            cursor: rendering || !selectedEvent ? "not-allowed" : "pointer",
+            opacity: rendering || !selectedEvent ? 0.6 : 1,
+          }}
+        >
+          {rendering ? "Rendering..." : "Render Video"}
+        </button>
+      </div>
+
+      {renderStatus && (
+        <div style={{ marginBottom: 16, padding: 12, background: "#16213e", borderRadius: 6, fontSize: 14 }}>
+          {renderStatus}
+        </div>
+      )}
+
+      {/* Player */}
+      <div
+        style={{
+          background: "#000",
+          borderRadius: 8,
+          padding: 16,
+          display: "inline-block",
+        }}
+      >
+        <Player
+          component={EventIntro}
+          inputProps={introProps}
+          durationInFrames={INTRO_DURATION_SECONDS * DEFAULT_FPS}
+          fps={DEFAULT_FPS}
+          compositionWidth={dims.width}
+          compositionHeight={dims.height}
+          style={{
+            width: dims.width * playerScale,
+            height: dims.height * playerScale,
+          }}
+          controls
+          autoPlay
+          loop
+        />
+      </div>
+    </div>
+  );
+};
