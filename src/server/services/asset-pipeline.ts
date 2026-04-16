@@ -95,7 +95,7 @@ export async function fetchEvents(
   const { data, error } = await supabase
     .from("events")
     .select(
-      "id, name, conference_id, description, tagline, start_time, end_time, venue, tile_image_url, banner_image, poster_image_url, image_square_url, image_tall_url, image_wide_url, industry_tags, stage_focus"
+      "id, name, conference_id, description, tagline, start_time, end_time, venue, tile_image_url, banner_image, poster_image_url, image_square_url, image_tall_url, image_wide_url, tier, industry_tags, stage_focus"
     )
     .eq("conference_id", conferenceId)
     .order("start_time", { ascending: true });
@@ -114,6 +114,7 @@ export async function fetchEvents(
     tileImageUrl: e.tile_image_url,
     bannerImage: e.banner_image,
     posterImageUrl: e.poster_image_url,
+    tier: e.tier ?? "community",
     imagePaths: {
       square: e.image_square_url ?? undefined,
       tall: e.image_tall_url ?? undefined,

@@ -20,11 +20,39 @@ export const AssetBrowser: React.FC = () => {
   const [posterStyles, setPosterStyles] = useState<PosterStyleSummary[]>([]);
   const [syncing, setSyncing] = useState(false);
   const [tab, setTab] = useState<"events" | "speakers" | "posters" | "artwork" | "styles">("events");
+  const [activeTiers, setActiveTiers] = useState<Set<string>>(new Set(["headline"]));
+
+  const toggleTier = (tier: string) => {
+    setActiveTiers((prev) => {
+      const next = new Set(prev);
+      if (next.has(tier)) next.delete(tier);
+      else next.add(tier);
+      return next;
+    });
+  };
+
+  const filteredEvents = events.filter((e) => activeTiers.has(e.tier));
 
   useEffect(() => {
     fetch("/api/assets/conferences")
       .then((r) => r.json())
-      .then(setConferences)
+      .then((data: ConferenceSummary[]) => {
+        setConferences(data);
+        // Auto-select most recent conference by start date that's on or before today
+        const today = new Date().toISOString().slice(0, 10);
+        const pastOrCurrent = data
+          .filter((c) => c.startDate && c.startDate <= today)
+          .sort((a, b) => b.startDate.localeCompare(a.startDate));
+        if (pastOrCurrent.length > 0) {
+          setSelectedConference(pastOrCurrent[0].id);
+        } else if (data.length > 0) {
+          // fallback to nearest upcoming
+          const upcoming = data
+            .filter((c) => c.startDate)
+            .sort((a, b) => a.startDate.localeCompare(b.startDate));
+          if (upcoming.length > 0) setSelectedConference(upcoming[0].id);
+        }
+      })
       .catch(console.error);
     fetch("/api/assets/poster-styles")
       .then((r) => r.json())
@@ -142,7 +170,7 @@ export const AssetBrowser: React.FC = () => {
         <>
           {/* Tabs */}
           <div style={{ display: "flex", gap: 0, borderBottom: "1px solid #1a1a3e", marginBottom: 16 }}>
-            <button style={tabStyle(tab === "events")} onClick={() => setTab("events")}>Events ({events.length})</button>
+            <button style={tabStyle(tab === "events")} onClick={() => setTab("events")}>Events ({filteredEvents.length})</button>
             <button style={tabStyle(tab === "speakers")} onClick={() => setTab("speakers")}>Speakers ({speakers.length})</button>
             <button style={tabStyle(tab === "posters")} onClick={() => setTab("posters")}>Posters ({posters.length})</button>
             <button style={tabStyle(tab === "artwork")} onClick={() => setTab("artwork")}>Artwork ({artwork.length})</button>
@@ -151,8 +179,39 @@ export const AssetBrowser: React.FC = () => {
 
           {/* Events grid */}
           {tab === "events" && (
+            <>
+              <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+                {(["headline", "community", "vip"] as const).map((tier) => {
+                  const active = activeTiers.has(tier);
+                  const colors: Record<string, string> = {
+                    headline: "#FFDC47",
+                    community: "#4cc9f0",
+                    vip: "#b5179e",
+                  };
+                  const count = events.filter((e) => e.tier === tier).length;
+                  return (
+                    <button
+                      key={tier}
+                      onClick={() => toggleTier(tier)}
+                      style={{
+                        padding: "6px 14px",
+                        borderRadius: 20,
+                        border: `1px solid ${colors[tier]}`,
+                        background: active ? colors[tier] : "transparent",
+                        color: active ? "#0a0a1a" : colors[tier],
+                        fontWeight: 600,
+                        fontSize: 13,
+                        cursor: "pointer",
+                        transition: "all 0.15s",
+                      }}
+                    >
+                      {tier.charAt(0).toUpperCase() + tier.slice(1)} ({count})
+                    </button>
+                  );
+                })}
+              </div>
             <div style={gridStyle}>
-              {events.map((e) => (
+              {filteredEvents.map((e) => (
                 <div
                   key={e.id}
                   style={{ ...cardStyle, cursor: "pointer", transition: "border-color 0.2s" }}
@@ -171,11 +230,23 @@ export const AssetBrowser: React.FC = () => {
                         {new Date(e.startTime).toLocaleDateString()}
                       </div>
                     )}
-                    <div style={{ fontSize: 11, color: "#FFDC47", marginTop: 8, opacity: 0.7 }}>Click to preview intro →</div>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 8 }}>
+                      <span style={{
+                        fontSize: 10,
+                        padding: "2px 8px",
+                        borderRadius: 10,
+                        background: e.tier === "headline" ? "#FFDC4733" : e.tier === "vip" ? "#b5179e33" : "#4cc9f033",
+                        color: e.tier === "headline" ? "#FFDC47" : e.tier === "vip" ? "#b5179e" : "#4cc9f0",
+                        fontWeight: 600,
+                        textTransform: "uppercase",
+                      }}>{e.tier}</span>
+                      <span style={{ fontSize: 11, color: "#FFDC47", opacity: 0.7 }}>Preview →</span>
+                    </div>
                   </div>
                 </div>
               ))}
             </div>
+            </>
           )}
 
           {/* Speakers grid */}

@@ -30,6 +30,7 @@ export interface EventSummary {
     tall?: string;
     wide?: string;
   };
+  tier: string;
   industryTags: string[];
   stageFocus: string[];
 }
