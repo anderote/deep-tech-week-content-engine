@@ -42,6 +42,8 @@ export interface SpeakerSummary {
   company: string | null;
   imageUrl: string | null;
   tags: string[];
+  holdingSlideUrl?: string;
+  talkTitle?: string;
 }
 
 export interface PosterSummary {

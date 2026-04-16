@@ -153,20 +153,68 @@ export async function fetchSpeakers(
 export async function fetchEventSpeakers(
   eventId: string
 ): Promise<SpeakerSummary[]> {
+  // Get speakers
   const { data, error } = await supabase
     .from("event_speakers")
     .select(
-      "speaker_id, role, talk_title, speakers(id, name, title, company, image_url, tags)"
+      "speaker_id, role, talk_title, display_order, speakers(id, name, title, company, image_url, tags)"
     )
     .eq("event_id", eventId)
     .order("display_order", { ascending: true });
 
   if (error) throw error;
 
-  return (data ?? [])
-    .filter((row) => row.speakers)
-    .map((row) => {
+  // Get presentation segments with holding slides (ordered by display_order)
+  const { data: segments } = await supabase
+    .from("event_segments")
+    .select("display_order, holding_slide_url, title, segment_type, speaker_ids")
+    .eq("event_id", eventId)
+    .in("segment_type", ["presentation", "panel"])
+    .not("holding_slide_url", "is", null)
+    .order("display_order", { ascending: true });
+
+  const slidesInOrder = (segments ?? []).map((s) => ({
+    slideUrl: s.holding_slide_url as string,
+    title: s.title as string,
+    speakerIds: (s.speaker_ids as string[]) ?? [],
+  }));
+
+  // Match speakers to holding slides:
+  // 1. Try matching via speaker_ids in segments
+  // 2. Fall back to positional matching (speaker order ≈ segment order)
+  const speakerRows = (data ?? []).filter((row) => row.speakers);
+  const usedSlideIndices = new Set<number>();
+
+  return speakerRows.map((row, speakerIdx) => {
       const s = row.speakers as any;
+
+      // Try to find a segment that references this speaker
+      let holdingSlideUrl: string | undefined;
+      let talkTitle: string | undefined;
+
+      for (let si = 0; si < slidesInOrder.length; si++) {
+        if (usedSlideIndices.has(si)) continue;
+        const seg = slidesInOrder[si];
+        if (seg.speakerIds.includes(row.speaker_id)) {
+          holdingSlideUrl = seg.slideUrl;
+          talkTitle = seg.title;
+          usedSlideIndices.add(si);
+          break;
+        }
+      }
+
+      // Positional fallback: match speaker N to unclaimed segment N
+      if (!holdingSlideUrl) {
+        for (let si = 0; si < slidesInOrder.length; si++) {
+          if (!usedSlideIndices.has(si)) {
+            holdingSlideUrl = slidesInOrder[si].slideUrl;
+            talkTitle = slidesInOrder[si].title;
+            usedSlideIndices.add(si);
+            break;
+          }
+        }
+      }
+
       return {
         id: s.id,
         name: s.name,
@@ -174,6 +222,8 @@ export async function fetchEventSpeakers(
         company: s.company,
         imageUrl: s.image_url,
         tags: s.tags ?? [],
+        holdingSlideUrl,
+        talkTitle: row.talk_title || talkTitle,
       };
     });
 }

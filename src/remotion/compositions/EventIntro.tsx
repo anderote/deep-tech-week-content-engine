@@ -235,6 +235,34 @@ export const EventIntro: React.FC<EventIntroProps> = ({
 
           return (
             <Sequence key={speaker.name} from={sStart} durationInFrames={SPEAKER_BEAT + 4}>
+              {/* Holding slide as full background for this speaker's beat */}
+              {speaker.holdingSlideUrl && (() => {
+                const lf = frame - sStart;
+                const slideOp = interpolate(lf, [0, 3, SPEAKER_BEAT - 2, SPEAKER_BEAT], [0, 0.6, 0.6, 0], {
+                  extrapolateLeft: "clamp", extrapolateRight: "clamp",
+                });
+                const slideScale = interpolate(lf, [0, SPEAKER_BEAT], [1.05, 1.12], {
+                  extrapolateRight: "clamp",
+                });
+                return (
+                  <AbsoluteFill style={{ opacity: slideOp, zIndex: 14 }}>
+                    <img
+                      src={speaker.holdingSlideUrl}
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        objectFit: "cover",
+                        transform: `scale(${slideScale})`,
+                      }}
+                    />
+                    {/* Darken overlay so speaker card pops */}
+                    <AbsoluteFill style={{
+                      background: `linear-gradient(${isPortrait ? "to top" : "to right"}, ${theme.colors.background}ee 30%, ${theme.colors.background}88 60%, transparent 100%)`,
+                    }} />
+                  </AbsoluteFill>
+                );
+              })()}
+
               {(() => {
                 const lf = frame - sStart;
 
@@ -256,17 +284,17 @@ export const EventIntro: React.FC<EventIntroProps> = ({
                     position: "absolute",
                     ...(isPortrait
                       ? { bottom: "8%", left: 28, right: 28 }
-                      : { top: "50%", right: 48, transform: `translateY(-50%)` }),
+                      : { bottom: "12%", left: 48, right: 48 }),
                     zIndex: 20,
                     opacity,
                     display: "flex",
                     alignItems: "center",
-                    gap: isPortrait ? 20 : 28,
-                    background: `${theme.colors.background}ee`,
-                    backdropFilter: "blur(16px)",
-                    borderRadius: 16,
-                    padding: isPortrait ? "20px 24px" : "28px 36px",
-                    borderLeft: `5px solid ${theme.colors.accent}`,
+                    gap: isPortrait ? 24 : 32,
+                    background: `${theme.colors.background}dd`,
+                    backdropFilter: "blur(20px)",
+                    borderRadius: 18,
+                    padding: isPortrait ? "24px 28px" : "32px 40px",
+                    borderLeft: `6px solid ${theme.colors.accent}`,
                     boxShadow: `0 8px 40px ${theme.colors.background}, 0 0 60px ${theme.colors.accent}22`,
                     transform: `scale(${scale}) translateX(${slideX}px)`,
                   }}>
@@ -274,19 +302,19 @@ export const EventIntro: React.FC<EventIntroProps> = ({
                       <img
                         src={speaker.imagePath}
                         style={{
-                          width: isPortrait ? 80 : 100,
-                          height: isPortrait ? 80 : 100,
+                          width: isPortrait ? 90 : 110,
+                          height: isPortrait ? 90 : 110,
                           borderRadius: "50%",
                           objectFit: "cover",
                           border: `3px solid ${theme.colors.accent}`,
                           flexShrink: 0,
-                          boxShadow: `0 0 20px ${theme.colors.accent}44`,
+                          boxShadow: `0 0 30px ${theme.colors.accent}44`,
                         }}
                       />
                     )}
                     <div>
                       <div style={{
-                        fontSize: isPortrait ? 32 : 38,
+                        fontSize: isPortrait ? 36 : 44,
                         fontWeight: 800,
                         color: theme.colors.text,
                         fontFamily: theme.typography.headingFont,
@@ -296,26 +324,38 @@ export const EventIntro: React.FC<EventIntroProps> = ({
                       </div>
                       {(speaker.title || speaker.company) && (
                         <div style={{
-                          fontSize: isPortrait ? 18 : 22,
+                          fontSize: isPortrait ? 20 : 24,
                           color: theme.colors.accent,
                           fontFamily: theme.typography.bodyFont,
                           fontWeight: 500,
                           marginTop: 6,
                         }}>
                           {speaker.title && speaker.company
-                            ? `${speaker.title}`
+                            ? speaker.title
                             : speaker.title || speaker.company}
                         </div>
                       )}
                       {speaker.company && speaker.title && (
                         <div style={{
-                          fontSize: isPortrait ? 16 : 19,
+                          fontSize: isPortrait ? 18 : 22,
                           color: theme.colors.text,
                           fontFamily: theme.typography.bodyFont,
                           opacity: 0.7,
-                          marginTop: 2,
+                          marginTop: 3,
                         }}>
                           {speaker.company}
+                        </div>
+                      )}
+                      {speaker.talkTitle && (
+                        <div style={{
+                          fontSize: isPortrait ? 15 : 18,
+                          color: theme.colors.text,
+                          fontFamily: theme.typography.bodyFont,
+                          fontStyle: "italic",
+                          opacity: 0.5,
+                          marginTop: 6,
+                        }}>
+                          "{speaker.talkTitle}"
                         </div>
                       )}
                     </div>
@@ -323,13 +363,13 @@ export const EventIntro: React.FC<EventIntroProps> = ({
                 );
               })()}
 
-              {/* White flash on speaker entrance */}
+              {/* Accent flash on speaker entrance */}
               {(() => {
                 const lf = frame - sStart;
                 return lf < 3 ? (
                   <AbsoluteFill style={{
                     backgroundColor: theme.colors.accent,
-                    opacity: interpolate(lf, [0, 3], [0.15, 0], { extrapolateRight: "clamp" }),
+                    opacity: interpolate(lf, [0, 3], [0.2, 0], { extrapolateRight: "clamp" }),
                     zIndex: 19,
                   }} />
                 ) : null;

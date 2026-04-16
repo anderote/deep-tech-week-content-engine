@@ -32,6 +32,8 @@ export interface EventIntroProps {
     title?: string;
     company?: string;
     imagePath?: string;
+    holdingSlideUrl?: string;
+    talkTitle?: string;
   }>;
   artwork: {
     wide?: string;

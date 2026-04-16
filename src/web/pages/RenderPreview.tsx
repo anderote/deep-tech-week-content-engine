@@ -133,6 +133,8 @@ export const RenderPreview: React.FC = () => {
       title: s.title ?? undefined,
       company: s.company ?? undefined,
       imagePath: s.imageUrl ?? undefined,
+      holdingSlideUrl: s.holdingSlideUrl,
+      talkTitle: s.talkTitle,
     })),
     artwork: {
       wide: selectedEvent?.imagePaths?.wide,
