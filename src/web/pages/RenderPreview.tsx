@@ -188,7 +188,7 @@ export const RenderPreview: React.FC = () => {
         }}
       >
         <Player
-          component={EventIntro}
+          component={EventIntro as any}
           inputProps={introProps}
           durationInFrames={INTRO_DURATION_SECONDS * DEFAULT_FPS}
           fps={DEFAULT_FPS}
