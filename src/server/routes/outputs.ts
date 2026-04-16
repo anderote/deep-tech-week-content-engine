@@ -22,7 +22,7 @@ router.get("/", async (_req, res) => {
 
 router.get("/file/*filePath", async (req, res) => {
   try {
-    const requestedPath = (req.params as Record<string, string>).filePath;
+    const requestedPath = (req.params as unknown as Record<string, string>).filePath;
     const filePath = path.resolve("assets", requestedPath);
 
     if (!filePath.startsWith(path.resolve("assets"))) {

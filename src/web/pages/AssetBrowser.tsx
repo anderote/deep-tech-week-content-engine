@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import type {
   ConferenceSummary,
   EventSummary,
@@ -9,6 +10,7 @@ import type {
 } from "../../shared/api-types.js";
 
 export const AssetBrowser: React.FC = () => {
+  const navigate = useNavigate();
   const [conferences, setConferences] = useState<ConferenceSummary[]>([]);
   const [selectedConference, setSelectedConference] = useState<string | null>(null);
   const [events, setEvents] = useState<EventSummary[]>([]);
@@ -151,7 +153,13 @@ export const AssetBrowser: React.FC = () => {
           {tab === "events" && (
             <div style={gridStyle}>
               {events.map((e) => (
-                <div key={e.id} style={cardStyle}>
+                <div
+                  key={e.id}
+                  style={{ ...cardStyle, cursor: "pointer", transition: "border-color 0.2s" }}
+                  onClick={() => navigate(`/preview?conference=${selectedConference}&event=${e.id}`)}
+                  onMouseEnter={(ev) => (ev.currentTarget.style.borderColor = "#FFDC47")}
+                  onMouseLeave={(ev) => (ev.currentTarget.style.borderColor = "#1a1a3e")}
+                >
                   {e.tileImageUrl && (
                     <img src={e.tileImageUrl} style={{ width: "100%", height: 160, objectFit: "cover" }} />
                   )}
@@ -163,6 +171,7 @@ export const AssetBrowser: React.FC = () => {
                         {new Date(e.startTime).toLocaleDateString()}
                       </div>
                     )}
+                    <div style={{ fontSize: 11, color: "#FFDC47", marginTop: 8, opacity: 0.7 }}>Click to preview intro →</div>
                   </div>
                 </div>
               ))}

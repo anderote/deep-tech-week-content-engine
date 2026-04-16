@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Player } from "@remotion/player";
 import { EventIntro } from "../../remotion/compositions/EventIntro.js";
 import {
@@ -32,6 +33,7 @@ const defaultTheme: ThemeConfig = {
 };
 
 export const RenderPreview: React.FC = () => {
+  const [searchParams] = useSearchParams();
   const [conferences, setConferences] = useState<ConferenceSummary[]>([]);
   const [selectedConference, setSelectedConference] = useState<string | null>(null);
   const [events, setEvents] = useState<EventSummary[]>([]);
@@ -39,18 +41,37 @@ export const RenderPreview: React.FC = () => {
   const [format, setFormat] = useState<OutputFormat>("landscape");
   const [rendering, setRendering] = useState(false);
   const [renderStatus, setRenderStatus] = useState<string | null>(null);
+  const [initialized, setInitialized] = useState(false);
 
+  // Load conferences, then apply URL params
   useEffect(() => {
     fetch("/api/assets/conferences")
       .then((r) => r.json())
-      .then(setConferences);
+      .then((data: ConferenceSummary[]) => {
+        setConferences(data);
+        const confParam = searchParams.get("conference");
+        if (confParam && data.some((c) => c.id === confParam)) {
+          setSelectedConference(confParam);
+        }
+      });
   }, []);
 
+  // When events load, auto-select from URL param
   useEffect(() => {
     if (!selectedConference) return;
     fetch(`/api/assets/conferences/${selectedConference}/events`)
       .then((r) => r.json())
-      .then(setEvents);
+      .then((data: EventSummary[]) => {
+        setEvents(data);
+        if (!initialized) {
+          const eventParam = searchParams.get("event");
+          if (eventParam) {
+            const match = data.find((e) => e.id === eventParam);
+            if (match) setSelectedEvent(match);
+          }
+          setInitialized(true);
+        }
+      });
   }, [selectedConference]);
 
   const conference = conferences.find((c) => c.id === selectedConference);
