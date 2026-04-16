@@ -97,13 +97,13 @@ export const EventIntro: React.FC<EventIntroProps> = ({
                     : 1;
 
                 return (
-                  <AbsoluteFill key={i} style={{ opacity }}>
+                  <AbsoluteFill key={i} style={{ opacity, backgroundColor: theme.colors.background }}>
                     <img
                       src={url}
                       style={{
                         width: "100%",
                         height: "100%",
-                        objectFit: "cover",
+                        objectFit: "contain",
                         transform: `scale(${scale})`,
                       }}
                     />
@@ -247,12 +247,12 @@ export const EventIntro: React.FC<EventIntroProps> = ({
                 zIndex: 15,
                 display: "flex",
                 flexDirection: isPortrait ? "row" : "column",
-                gap: isPortrait ? 12 : 10,
+                gap: isPortrait ? 14 : 14,
                 flexWrap: isPortrait ? "wrap" : "nowrap",
                 justifyContent: isPortrait ? "center" : "flex-start",
               }}
             >
-              {speakers.slice(0, isPortrait ? 6 : 5).map((speaker, i) => {
+              {speakers.slice(0, isPortrait ? 5 : 4).map((speaker, i) => {
                 const entryFrame = speakerStart + i * Math.floor(speakerDuration * 0.4);
                 const localF = frame - entryFrame;
                 const opacity = interpolate(localF, [0, 10], [0, 1], {
@@ -283,11 +283,11 @@ export const EventIntro: React.FC<EventIntroProps> = ({
                       transform: `scale(${scale}) translate(${slideX}px, ${slideY}px)`,
                       display: "flex",
                       alignItems: "center",
-                      gap: isPortrait ? 10 : 14,
+                      gap: isPortrait ? 14 : 18,
                       background: `${theme.colors.background}dd`,
                       backdropFilter: "blur(12px)",
-                      borderRadius: 12,
-                      padding: isPortrait ? "10px 14px" : "14px 20px",
+                      borderRadius: 14,
+                      padding: isPortrait ? "14px 18px" : "18px 24px",
                       borderLeft: `4px solid ${theme.colors.accent}`,
                       boxShadow: `0 4px 20px ${theme.colors.background}88`,
                     }}
@@ -296,18 +296,19 @@ export const EventIntro: React.FC<EventIntroProps> = ({
                       <img
                         src={speaker.imagePath}
                         style={{
-                          width: isPortrait ? 44 : 56,
-                          height: isPortrait ? 44 : 56,
+                          width: isPortrait ? 64 : 72,
+                          height: isPortrait ? 64 : 72,
                           borderRadius: "50%",
                           objectFit: "cover",
-                          border: `2px solid ${theme.colors.accent}66`,
+                          border: `3px solid ${theme.colors.accent}88`,
+                          flexShrink: 0,
                         }}
                       />
                     )}
                     <div>
                       <div
                         style={{
-                          fontSize: isPortrait ? 15 : 20,
+                          fontSize: isPortrait ? 22 : 26,
                           fontWeight: 700,
                           color: theme.colors.text,
                           fontFamily: theme.typography.headingFont,
@@ -318,11 +319,11 @@ export const EventIntro: React.FC<EventIntroProps> = ({
                       {(speaker.title || speaker.company) && (
                         <div
                           style={{
-                            fontSize: isPortrait ? 11 : 14,
+                            fontSize: isPortrait ? 15 : 18,
                             color: theme.colors.accent,
                             fontFamily: theme.typography.bodyFont,
                             opacity: 0.9,
-                            marginTop: 2,
+                            marginTop: 3,
                           }}
                         >
                           {speaker.title && speaker.company
