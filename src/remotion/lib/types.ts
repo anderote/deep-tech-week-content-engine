@@ -39,7 +39,8 @@ export interface EventIntroProps {
     square?: string;
     tile?: string;   // Luma cover image (fallback)
   };
-  posterUrls: string[];  // Generated poster images for the event
+  posterUrls: string[];        // Generated poster images for the event
+  holdingSlideUrls: string[];  // Per-segment holding slides
   theme: ThemeConfig;
   durationInFrames: number;
   fps: number;

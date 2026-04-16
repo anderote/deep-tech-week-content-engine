@@ -43,6 +43,7 @@ export const RenderPreview: React.FC = () => {
   const [format, setFormat] = useState<OutputFormat>("landscape");
   const [speakers, setSpeakers] = useState<SpeakerSummary[]>([]);
   const [posterUrls, setPosterUrls] = useState<string[]>([]);
+  const [holdingSlideUrls, setHoldingSlideUrls] = useState<string[]>([]);
   const [rendering, setRendering] = useState(false);
   const [renderStatus, setRenderStatus] = useState<string | null>(null);
   const pendingEventId = searchParams.get("event");
@@ -66,6 +67,7 @@ export const RenderPreview: React.FC = () => {
     if (!selectedEvent) {
       setSpeakers([]);
       setPosterUrls([]);
+      setHoldingSlideUrls([]);
       return;
     }
     fetch(`/api/assets/events/${selectedEvent.id}/speakers`)
@@ -75,6 +77,10 @@ export const RenderPreview: React.FC = () => {
     fetch(`/api/assets/events/${selectedEvent.id}/posters`)
       .then((r) => r.json())
       .then(setPosterUrls)
+      .catch(console.error);
+    fetch(`/api/assets/events/${selectedEvent.id}/holding-slides`)
+      .then((r) => r.json())
+      .then(setHoldingSlideUrls)
       .catch(console.error);
   }, [selectedEvent]);
 
@@ -121,6 +127,7 @@ export const RenderPreview: React.FC = () => {
     eventVenue: selectedEvent?.venue ?? undefined,
     conferenceName: conference?.name ?? "Deep Tech Week",
     posterUrls,
+    holdingSlideUrls,
     speakers: speakers.map((s) => ({
       name: s.name,
       title: s.title ?? undefined,

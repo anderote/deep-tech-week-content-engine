@@ -46,6 +46,7 @@ const defaultProps: EventIntroProps = {
     tall: "https://placehold.co/1080x1920/1a1a2e/FFDC47?text=Tall+Artwork",
   },
   posterUrls: [],
+  holdingSlideUrls: [],
   theme: defaultTheme,
   durationInFrames: INTRO_DURATION_SECONDS * DEFAULT_FPS,
   fps: DEFAULT_FPS,

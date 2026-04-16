@@ -28,6 +28,7 @@ export const EventIntro: React.FC<EventIntroProps> = ({
   speakers,
   artwork,
   posterUrls,
+  holdingSlideUrls,
   theme,
 }) => {
   const frame = useCurrentFrame();
@@ -39,9 +40,16 @@ export const EventIntro: React.FC<EventIntroProps> = ({
     ? artwork.tall || artwork.square || artwork.wide || artwork.tile || ""
     : artwork.wide || artwork.square || artwork.tall || artwork.tile || "";
 
-  // Use up to 4 posters for the montage
-  const montagePosters = posterUrls.slice(0, 4);
-  const hasMontage = montagePosters.length > 0;
+  // Combine posters and holding slides for montage, interleave them
+  const allMontageImages: Array<{ url: string; fit: "contain" | "cover" }> = [];
+  const posters = posterUrls.slice(0, 3);
+  const slides = holdingSlideUrls.slice(0, 3);
+  for (let i = 0; i < Math.max(posters.length, slides.length); i++) {
+    if (i < posters.length) allMontageImages.push({ url: posters[i], fit: "contain" });
+    if (i < slides.length) allMontageImages.push({ url: slides[i], fit: "cover" });
+  }
+  const montageImages = allMontageImages.slice(0, 6);
+  const hasMontage = montageImages.length > 0;
 
   // --- TIMING ---
   const montageEnd = Math.floor(fps * 2.5);
@@ -79,31 +87,31 @@ export const EventIntro: React.FC<EventIntroProps> = ({
         {hasMontage && (
           <Sequence from={0} durationInFrames={montageEnd + 5}>
             <AbsoluteFill>
-              {montagePosters.map((url, i) => {
-                const sliceDur = Math.floor(montageEnd / montagePosters.length);
+              {montageImages.map((img, i) => {
+                const sliceDur = Math.floor(montageEnd / montageImages.length);
                 const start = i * sliceDur;
                 const end = start + sliceDur;
                 const isActive = frame >= start && frame < end;
                 if (!isActive) return null;
 
                 const localFrame = frame - start;
-                const scale = interpolate(localFrame, [0, sliceDur], [1.15, 1.3], {
+                const scale = interpolate(localFrame, [0, sliceDur], [1.05, 1.18], {
                   extrapolateRight: "clamp",
                 });
-                const opacity = localFrame < 3
-                  ? interpolate(localFrame, [0, 3], [0, 1], { extrapolateRight: "clamp" })
-                  : localFrame > sliceDur - 3
-                    ? interpolate(localFrame, [sliceDur - 3, sliceDur], [1, 0], { extrapolateRight: "clamp" })
+                const opacity = localFrame < 2
+                  ? interpolate(localFrame, [0, 2], [0, 1], { extrapolateRight: "clamp" })
+                  : localFrame > sliceDur - 2
+                    ? interpolate(localFrame, [sliceDur - 2, sliceDur], [1, 0], { extrapolateRight: "clamp" })
                     : 1;
 
                 return (
                   <AbsoluteFill key={i} style={{ opacity, backgroundColor: theme.colors.background }}>
                     <img
-                      src={url}
+                      src={img.url}
                       style={{
                         width: "100%",
                         height: "100%",
-                        objectFit: "contain",
+                        objectFit: img.fit,
                         transform: `scale(${scale})`,
                       }}
                     />
@@ -112,7 +120,7 @@ export const EventIntro: React.FC<EventIntroProps> = ({
                       <AbsoluteFill
                         style={{
                           backgroundColor: theme.colors.accent,
-                          opacity: interpolate(localFrame, [0, 2], [0.4, 0], { extrapolateRight: "clamp" }),
+                          opacity: interpolate(localFrame, [0, 2], [0.3, 0], { extrapolateRight: "clamp" }),
                         }}
                       />
                     )}

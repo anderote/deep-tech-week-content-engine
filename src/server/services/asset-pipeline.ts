@@ -197,6 +197,23 @@ export async function fetchEventPosters(
   return Array.from(urls);
 }
 
+export async function fetchEventHoldingSlides(
+  eventId: string
+): Promise<string[]> {
+  const { data, error } = await supabase
+    .from("event_segments")
+    .select("holding_slide_url")
+    .eq("event_id", eventId)
+    .not("holding_slide_url", "is", null)
+    .order("display_order", { ascending: true });
+
+  if (error) throw error;
+
+  return (data ?? [])
+    .map((row) => row.holding_slide_url as string)
+    .filter(Boolean);
+}
+
 export async function fetchPosters(
   conferenceId: string
 ): Promise<PosterSummary[]> {
