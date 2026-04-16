@@ -35,11 +35,16 @@ const defaultProps: EventIntroProps = {
   eventTagline: "Building the next generation of compute",
   eventDate: "June 15, 2026 • 6:00 PM",
   eventVenue: "The Mint, San Francisco",
+  conferenceName: "Deep Tech Week NYC 2026",
   speakers: [
     { name: "Jane Chen", company: "Anthropic", title: "Research Lead" },
     { name: "Alex Rivera", company: "NVIDIA", title: "VP Engineering" },
   ],
-  artworkPath: "https://placehold.co/1920x1080/1a1a2e/FFDC47?text=Event+Artwork",
+  artwork: {
+    wide: "https://placehold.co/1920x1080/1a1a2e/FFDC47?text=Wide+Artwork",
+    square: "https://placehold.co/1080x1080/1a1a2e/FFDC47?text=Square+Artwork",
+    tall: "https://placehold.co/1080x1920/1a1a2e/FFDC47?text=Tall+Artwork",
+  },
   theme: defaultTheme,
   durationInFrames: INTRO_DURATION_SECONDS * DEFAULT_FPS,
   fps: DEFAULT_FPS,

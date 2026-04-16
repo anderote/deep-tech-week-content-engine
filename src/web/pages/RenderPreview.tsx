@@ -12,7 +12,7 @@ import type {
   OutputFormat,
   ThemeConfig,
 } from "../../remotion/lib/types.js";
-import type { ConferenceSummary, EventSummary } from "../../shared/api-types.js";
+import type { ConferenceSummary, EventSummary, SpeakerSummary } from "../../shared/api-types.js";
 
 const defaultTheme: ThemeConfig = {
   conferenceId: "preview",
@@ -41,6 +41,7 @@ export const RenderPreview: React.FC = () => {
   const [events, setEvents] = useState<EventSummary[]>([]);
   const [selectedEvent, setSelectedEvent] = useState<EventSummary | null>(null);
   const [format, setFormat] = useState<OutputFormat>("landscape");
+  const [speakers, setSpeakers] = useState<SpeakerSummary[]>([]);
   const [rendering, setRendering] = useState(false);
   const [renderStatus, setRenderStatus] = useState<string | null>(null);
   const pendingEventId = searchParams.get("event");
@@ -61,6 +62,10 @@ export const RenderPreview: React.FC = () => {
 
   useEffect(() => {
     if (!selectedConference) return;
+    fetch(`/api/assets/conferences/${selectedConference}/speakers`)
+      .then((r) => r.json())
+      .then(setSpeakers)
+      .catch(console.error);
     fetch(`/api/assets/conferences/${selectedConference}/events`)
       .then((r) => r.json())
       .then((data: EventSummary[]) => {
@@ -100,11 +105,19 @@ export const RenderPreview: React.FC = () => {
         })
       : "",
     eventVenue: selectedEvent?.venue ?? undefined,
-    speakers: [],
-    artworkPath:
-      selectedEvent?.tileImageUrl ??
-      selectedEvent?.posterImageUrl ??
-      "https://placehold.co/1920x1080/1a1a2e/FFDC47?text=Select+Event",
+    conferenceName: conference?.name ?? "Deep Tech Week",
+    speakers: speakers.slice(0, 5).map((s) => ({
+      name: s.name,
+      title: s.title ?? undefined,
+      company: s.company ?? undefined,
+      imagePath: s.imageUrl ?? undefined,
+    })),
+    artwork: {
+      wide: selectedEvent?.imagePaths?.wide,
+      tall: selectedEvent?.imagePaths?.tall,
+      square: selectedEvent?.imagePaths?.square,
+      tile: selectedEvent?.tileImageUrl ?? undefined,
+    },
     theme,
     durationInFrames: INTRO_DURATION_SECONDS * DEFAULT_FPS,
     fps: DEFAULT_FPS,

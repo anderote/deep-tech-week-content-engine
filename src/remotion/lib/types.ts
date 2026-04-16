@@ -26,13 +26,19 @@ export interface EventIntroProps {
   eventTagline?: string;
   eventDate: string;
   eventVenue?: string;
+  conferenceName: string;
   speakers: Array<{
     name: string;
     title?: string;
     company?: string;
     imagePath?: string;
   }>;
-  artworkPath: string;
+  artwork: {
+    wide?: string;
+    tall?: string;
+    square?: string;
+    tile?: string;   // Luma cover image (fallback)
+  };
   theme: ThemeConfig;
   durationInFrames: number;
   fps: number;
