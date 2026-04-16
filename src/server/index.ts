@@ -23,6 +23,12 @@ app.use("/assets", express.static(path.resolve("assets")));
 // Serve built dashboard in production
 app.use(express.static(path.resolve("dist/web")));
 
+// Error handler
+app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  console.error("Unhandled error:", err);
+  res.status(500).json({ error: err.message });
+});
+
 app.listen(port, () => {
   console.log(`Content engine server running on http://localhost:${port}`);
 });

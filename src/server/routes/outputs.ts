@@ -20,9 +20,10 @@ router.get("/", async (_req, res) => {
   }
 });
 
-router.get("/file/:path(*)", async (req, res) => {
+router.get("/file/*filePath", async (req, res) => {
   try {
-    const filePath = path.resolve("assets", (req.params as Record<string, string>)["path(*)"]);
+    const requestedPath = (req.params as Record<string, string>).filePath;
+    const filePath = path.resolve("assets", requestedPath);
 
     if (!filePath.startsWith(path.resolve("assets"))) {
       res.status(403).json({ error: "Forbidden" });
