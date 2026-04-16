@@ -7,21 +7,18 @@ import {
   interpolate,
   Easing,
 } from "remotion";
-import { KenBurns } from "../components/KenBurns.js";
 import type { EventIntroProps } from "../lib/types.js";
 
 /**
- * EventIntro — 10-15s cinematic event intro
+ * EventIntro — Marvel-style cinematic event intro (12s @ 30fps = 360 frames)
  *
- * Structure (for 12s / 360 frames @ 30fps):
- *   Phase 1 (0-2.5s):    Quick poster montage — 3-4 posters flash with hard cuts, scale, blur
- *   Phase 2 (2-5s):      Hero artwork reveal — wide/tall artwork sweeps in, big event title slams on
- *   Phase 3 (4.5-9s):    Speaker showcase — each speaker gets a beat, photo + name + title, punchy
- *   Phase 4 (8.5-12s):   Final card — event name, date, venue, conference branding, hold
+ * Beat 1 (0–2s):     Rapid poster/slide montage — fast cuts, flash, scale punches
+ * Beat 2 (2–3s):     Hero artwork slam — full screen, title PUNCHES in huge
+ * Beat 3 (3–8.5s):   Speaker showcase — each speaker gets ~0.8s, full-bleed photo + name + title
+ * Beat 4 (8.5–12s):  Final hold — hero art, event title, date, conference brand
  */
 export const EventIntro: React.FC<EventIntroProps> = ({
   eventName,
-  eventTagline,
   eventDate,
   eventVenue,
   conferenceName,
@@ -35,207 +32,195 @@ export const EventIntro: React.FC<EventIntroProps> = ({
   const { durationInFrames, fps, width, height } = useVideoConfig();
   const isPortrait = height > width;
 
-  // Artwork selection
+  // Best artwork per format
   const heroArt = isPortrait
     ? artwork.tall || artwork.square || artwork.wide || artwork.tile || ""
     : artwork.wide || artwork.square || artwork.tall || artwork.tile || "";
 
-  // Combine posters and holding slides for montage, interleave them
-  const allMontageImages: Array<{ url: string; fit: "contain" | "cover" }> = [];
-  const posters = posterUrls.slice(0, 3);
-  const slides = holdingSlideUrls.slice(0, 3);
-  for (let i = 0; i < Math.max(posters.length, slides.length); i++) {
-    if (i < posters.length) allMontageImages.push({ url: posters[i], fit: "contain" });
-    if (i < slides.length) allMontageImages.push({ url: slides[i], fit: "cover" });
+  // Build montage reel — interleave posters and holding slides for variety
+  const montageReel: Array<{ url: string; fit: "contain" | "cover" }> = [];
+  const p = posterUrls.slice(0, 6);
+  const h = holdingSlideUrls.slice(0, 4);
+  for (let i = 0; i < Math.max(p.length, h.length); i++) {
+    if (i < p.length) montageReel.push({ url: p[i], fit: "contain" });
+    if (i < h.length) montageReel.push({ url: h[i], fit: "cover" });
   }
-  const montageImages = allMontageImages.slice(0, 6);
-  const hasMontage = montageImages.length > 0;
+  const montage = montageReel.slice(0, 8);
 
-  // --- TIMING ---
-  const montageEnd = Math.floor(fps * 2.5);
-  const heroStart = Math.floor(fps * 2);
-  const titleStart = Math.floor(fps * 2.8);
-  const speakerStart = Math.floor(fps * 4.5);
-  const speakerDuration = Math.floor(fps * 1.2); // per speaker
-  const finalStart = Math.floor(fps * 8.5);
-  const fadeOutStart = durationInFrames - Math.floor(fps * 1);
+  // ═══════════════════ TIMING ═══════════════════
+  const MONTAGE_END = Math.floor(fps * 2);
+  const HERO_START = Math.floor(fps * 2);
+  const TITLE_START = Math.floor(fps * 2.3);
+  const SPEAKERS_START = Math.floor(fps * 3.2);
+  const SPEAKER_BEAT = Math.floor(fps * 0.75); // frames per speaker
+  const FINAL_START = Math.floor(fps * 8.5);
+  const FADE_OUT_START = durationInFrames - Math.floor(fps * 0.8);
 
-  // --- HELPERS ---
-  const ease = (f: number, from: number, dur: number, a: number, b: number) =>
-    interpolate(f, [from, from + dur], [a, b], {
-      extrapolateLeft: "clamp",
-      extrapolateRight: "clamp",
-      easing: Easing.out(Easing.cubic),
-    });
+  // ═══════════════════ UTILS ═══════════════════
+  const clamp = (f: number, from: number, dur: number, a: number, b: number, easing = Easing.out(Easing.cubic)) =>
+    interpolate(f, [from, from + dur], [a, b], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing });
 
-  const easeIn = (f: number, from: number, dur: number, a: number, b: number) =>
-    interpolate(f, [from, from + dur], [a, b], {
-      extrapolateLeft: "clamp",
-      extrapolateRight: "clamp",
-      easing: Easing.in(Easing.cubic),
-    });
-
-  const globalFade = frame > fadeOutStart
-    ? easeIn(frame, fadeOutStart, Math.floor(fps * 1), 1, 0)
+  const globalFade = frame > FADE_OUT_START
+    ? clamp(frame, FADE_OUT_START, Math.floor(fps * 0.8), 1, 0, Easing.in(Easing.cubic))
     : 1;
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#000", overflow: "hidden" }}>
       <div style={{ opacity: globalFade, width: "100%", height: "100%" }}>
 
-        {/* ============ PHASE 1: POSTER MONTAGE ============ */}
-        {hasMontage && (
-          <Sequence from={0} durationInFrames={montageEnd + 5}>
+        {/* ═══════════ BEAT 1: RAPID MONTAGE ═══════════ */}
+        {montage.length > 0 && (
+          <Sequence from={0} durationInFrames={MONTAGE_END + 3}>
             <AbsoluteFill>
-              {montageImages.map((img, i) => {
-                const sliceDur = Math.floor(montageEnd / montageImages.length);
-                const start = i * sliceDur;
-                const end = start + sliceDur;
-                const isActive = frame >= start && frame < end;
-                if (!isActive) return null;
+              {montage.map((img, i) => {
+                const dur = Math.floor(MONTAGE_END / montage.length);
+                const s = i * dur;
+                if (frame < s || frame >= s + dur) return null;
+                const lf = frame - s;
 
-                const localFrame = frame - start;
-                const scale = interpolate(localFrame, [0, sliceDur], [1.05, 1.18], {
+                // Each image: slam in with scale, slight rotation, then cut
+                const scale = interpolate(lf, [0, dur], [1.25, 1.05], {
                   extrapolateRight: "clamp",
+                  easing: Easing.out(Easing.exp),
                 });
-                const opacity = localFrame < 2
-                  ? interpolate(localFrame, [0, 2], [0, 1], { extrapolateRight: "clamp" })
-                  : localFrame > sliceDur - 2
-                    ? interpolate(localFrame, [sliceDur - 2, sliceDur], [1, 0], { extrapolateRight: "clamp" })
-                    : 1;
+                const rotation = interpolate(lf, [0, dur], [i % 2 === 0 ? 2 : -2, 0], {
+                  extrapolateRight: "clamp",
+                  easing: Easing.out(Easing.cubic),
+                });
+                const imgOpacity = lf === 0 ? 0 : 1;
 
                 return (
-                  <AbsoluteFill key={i} style={{ opacity, backgroundColor: theme.colors.background }}>
+                  <AbsoluteFill key={i} style={{ backgroundColor: theme.colors.background }}>
                     <img
                       src={img.url}
                       style={{
                         width: "100%",
                         height: "100%",
                         objectFit: img.fit,
-                        transform: `scale(${scale})`,
+                        transform: `scale(${scale}) rotate(${rotation}deg)`,
+                        opacity: imgOpacity,
                       }}
                     />
-                    {/* Flash overlay on cut */}
-                    {localFrame < 2 && (
-                      <AbsoluteFill
-                        style={{
-                          backgroundColor: theme.colors.accent,
-                          opacity: interpolate(localFrame, [0, 2], [0.3, 0], { extrapolateRight: "clamp" }),
-                        }}
-                      />
-                    )}
+                    {/* WHITE FLASH on every cut */}
+                    <AbsoluteFill
+                      style={{
+                        backgroundColor: "#fff",
+                        opacity: clamp(lf, 0, 3, 0.7, 0),
+                      }}
+                    />
                   </AbsoluteFill>
                 );
               })}
 
-              {/* Poster montage overlay text */}
+              {/* Conference name overlaid during montage */}
               <div
                 style={{
                   position: "absolute",
-                  bottom: isPortrait ? "12%" : "10%",
-                  left: isPortrait ? 32 : 48,
-                  zIndex: 5,
-                  opacity: ease(frame, Math.floor(fps * 0.5), 15, 0, 1),
+                  bottom: isPortrait ? 80 : 50,
+                  left: 0,
+                  right: 0,
+                  textAlign: "center",
+                  zIndex: 10,
+                  opacity: clamp(frame, Math.floor(fps * 0.3), 10, 0, 1),
                 }}
               >
-                <div
-                  style={{
-                    fontSize: isPortrait ? 14 : 16,
+                <div style={{
+                  display: "inline-block",
+                  padding: "8px 32px",
+                  background: `${theme.colors.background}cc`,
+                  backdropFilter: "blur(8px)",
+                  borderRadius: 4,
+                }}>
+                  <span style={{
+                    fontSize: isPortrait ? 20 : 22,
+                    fontWeight: 700,
                     color: theme.colors.accent,
                     fontFamily: theme.typography.bodyFont,
-                    fontWeight: 600,
-                    letterSpacing: 4,
+                    letterSpacing: 6,
                     textTransform: "uppercase",
-                  }}
-                >
-                  {conferenceName}
+                  }}>
+                    {conferenceName}
+                  </span>
                 </div>
               </div>
             </AbsoluteFill>
           </Sequence>
         )}
 
-        {/* ============ PHASE 2: HERO ARTWORK + TITLE SLAM ============ */}
-        <Sequence from={heroStart} durationInFrames={durationInFrames - heroStart}>
+        {/* ═══════════ BEAT 2: HERO ART + TITLE SLAM ═══════════ */}
+        <Sequence from={HERO_START} durationInFrames={durationInFrames - HERO_START}>
           <AbsoluteFill>
-            {/* Hero art with ken burns */}
-            <AbsoluteFill style={{ opacity: ease(frame, heroStart, 12, 0, 1) }}>
-              <KenBurns
+            {/* Hero artwork — slow zoom */}
+            <AbsoluteFill style={{ opacity: clamp(frame, HERO_START, 8, 0, 1) }}>
+              <img
                 src={heroArt}
-                durationInFrames={durationInFrames - heroStart}
-                zoomFrom={1.0}
-                zoomTo={1.12}
-                panX={isPortrait ? -8 : -20}
-                panY={-8}
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover",
+                  transform: `scale(${interpolate(frame - HERO_START, [0, durationInFrames - HERO_START], [1.0, 1.1], { extrapolateRight: "clamp" })})`,
+                }}
               />
             </AbsoluteFill>
 
-            {/* Dark overlay for text contrast */}
-            <AbsoluteFill
-              style={{
-                background: `linear-gradient(
-                  ${isPortrait ? "to top" : "160deg"},
-                  ${theme.colors.background} 0%,
-                  ${theme.colors.background}dd 25%,
-                  ${theme.colors.background}88 50%,
-                  transparent 80%
-                )`,
-              }}
-            />
+            {/* Heavy gradient overlay */}
+            <AbsoluteFill style={{
+              background: isPortrait
+                ? `linear-gradient(to top, ${theme.colors.background} 0%, ${theme.colors.background}ee 30%, ${theme.colors.background}99 55%, transparent 85%)`
+                : `linear-gradient(160deg, ${theme.colors.background}ee 0%, ${theme.colors.background}cc 35%, ${theme.colors.background}66 55%, transparent 80%)`,
+            }} />
           </AbsoluteFill>
         </Sequence>
 
         {/* Title slam */}
-        <Sequence from={titleStart} durationInFrames={durationInFrames - titleStart}>
+        <Sequence from={TITLE_START} durationInFrames={durationInFrames - TITLE_START}>
           {(() => {
-            const localF = frame - titleStart;
-            const titleScale = interpolate(localF, [0, 8], [1.3, 1], {
-              extrapolateLeft: "clamp",
-              extrapolateRight: "clamp",
-              easing: Easing.out(Easing.back(1.1)),
+            const lf = frame - TITLE_START;
+            const titleScale = interpolate(lf, [0, 6], [1.5, 1], {
+              extrapolateLeft: "clamp", extrapolateRight: "clamp",
+              easing: Easing.out(Easing.back(1.4)),
             });
-            const titleOpacity = ease(frame, titleStart, 6, 0, 1);
-            const titleY = ease(frame, titleStart, 12, 30, 0);
+            const titleOp = clamp(frame, TITLE_START, 4, 0, 1);
 
-            // When speakers appear, slide title up
-            const titleLift = frame > speakerStart
-              ? ease(frame, speakerStart, 20, 0, isPortrait ? -40 : -20)
+            // Slide up when speakers start
+            const lift = frame > SPEAKERS_START
+              ? clamp(frame, SPEAKERS_START, 15, 0, isPortrait ? -80 : -40)
               : 0;
+            // Fade title during speaker section, bring back for final
+            const titleFade = frame >= SPEAKERS_START && frame < FINAL_START
+              ? clamp(frame, SPEAKERS_START, 12, 1, 0.3)
+              : frame >= FINAL_START
+                ? clamp(frame, FINAL_START, 10, 0.3, 1)
+                : 1;
 
             return (
-              <div
-                style={{
-                  position: "absolute",
-                  bottom: isPortrait ? "35%" : "18%",
-                  left: isPortrait ? 32 : 48,
-                  right: isPortrait ? 32 : "35%",
-                  zIndex: 10,
-                  opacity: titleOpacity,
-                  transform: `scale(${titleScale}) translateY(${titleY + titleLift}px)`,
-                  transformOrigin: "bottom left",
-                }}
-              >
-                {/* Accent line */}
-                <div
-                  style={{
-                    width: 50,
-                    height: 4,
-                    background: theme.colors.accent,
-                    marginBottom: 16,
-                    transform: `scaleX(${ease(frame, titleStart + 4, 15, 0, 1)})`,
-                    transformOrigin: "left",
-                  }}
-                />
-                <div
-                  style={{
-                    fontSize: isPortrait ? 48 : 58,
-                    fontWeight: 900,
-                    color: theme.colors.text,
-                    fontFamily: theme.typography.headingFont,
-                    lineHeight: 1.05,
-                    textShadow: "0 4px 30px rgba(0,0,0,0.8)",
-                  }}
-                >
+              <div style={{
+                position: "absolute",
+                bottom: isPortrait ? "30%" : "15%",
+                left: isPortrait ? 28 : 48,
+                right: isPortrait ? 28 : "30%",
+                zIndex: 10,
+                opacity: titleOp * titleFade,
+                transform: `scale(${titleScale}) translateY(${lift}px)`,
+                transformOrigin: "bottom left",
+              }}>
+                {/* Accent bar */}
+                <div style={{
+                  width: 60,
+                  height: 5,
+                  background: theme.colors.accent,
+                  marginBottom: 18,
+                  transform: `scaleX(${clamp(frame, TITLE_START + 3, 12, 0, 1)})`,
+                  transformOrigin: "left",
+                }} />
+                <div style={{
+                  fontSize: isPortrait ? 56 : 72,
+                  fontWeight: 900,
+                  color: theme.colors.text,
+                  fontFamily: theme.typography.headingFont,
+                  lineHeight: 1.0,
+                  textShadow: `0 4px 40px rgba(0,0,0,0.9), 0 0 80px ${theme.colors.background}`,
+                }}>
                   {eventName}
                 </div>
               </div>
@@ -243,173 +228,172 @@ export const EventIntro: React.FC<EventIntroProps> = ({
           })()}
         </Sequence>
 
-        {/* ============ PHASE 3: SPEAKER SHOWCASE ============ */}
-        {speakers.length > 0 && (
-          <Sequence from={speakerStart} durationInFrames={finalStart - speakerStart + Math.floor(fps * 1)}>
-            <div
-              style={{
-                position: "absolute",
-                ...(isPortrait
-                  ? { bottom: "8%", left: 32, right: 32 }
-                  : { bottom: "18%", right: 48, top: "20%" }),
-                zIndex: 15,
-                display: "flex",
-                flexDirection: isPortrait ? "row" : "column",
-                gap: isPortrait ? 14 : 14,
-                flexWrap: isPortrait ? "wrap" : "nowrap",
-                justifyContent: isPortrait ? "center" : "flex-start",
-              }}
-            >
-              {speakers.slice(0, isPortrait ? 5 : 4).map((speaker, i) => {
-                const entryFrame = speakerStart + i * Math.floor(speakerDuration * 0.4);
-                const localF = frame - entryFrame;
-                const opacity = interpolate(localF, [0, 10], [0, 1], {
-                  extrapolateLeft: "clamp",
-                  extrapolateRight: "clamp",
-                });
-                const scale = interpolate(localF, [0, 10], [0.7, 1], {
-                  extrapolateLeft: "clamp",
-                  extrapolateRight: "clamp",
-                  easing: Easing.out(Easing.back(1.5)),
-                });
-                const slideX = interpolate(localF, [0, 12], [isPortrait ? 0 : 40, 0], {
-                  extrapolateLeft: "clamp",
-                  extrapolateRight: "clamp",
+        {/* ═══════════ BEAT 3: SPEAKER SHOWCASE ═══════════ */}
+        {speakers.length > 0 && speakers.slice(0, 7).map((speaker, i) => {
+          const sStart = SPEAKERS_START + i * SPEAKER_BEAT;
+          const sEnd = sStart + SPEAKER_BEAT;
+
+          return (
+            <Sequence key={speaker.name} from={sStart} durationInFrames={SPEAKER_BEAT + 4}>
+              {(() => {
+                const lf = frame - sStart;
+
+                // Punch in, hold, cut
+                const scale = interpolate(lf, [0, 5, SPEAKER_BEAT], [1.3, 1, 0.98], {
+                  extrapolateLeft: "clamp", extrapolateRight: "clamp",
                   easing: Easing.out(Easing.cubic),
                 });
-                const slideY = interpolate(localF, [0, 12], [isPortrait ? 20 : 0, 0], {
-                  extrapolateLeft: "clamp",
-                  extrapolateRight: "clamp",
-                  easing: Easing.out(Easing.cubic),
+                const opacity = interpolate(lf, [0, 2, SPEAKER_BEAT - 2, SPEAKER_BEAT], [0, 1, 1, 0], {
+                  extrapolateLeft: "clamp", extrapolateRight: "clamp",
+                });
+                const slideX = interpolate(lf, [0, 8], [60, 0], {
+                  extrapolateLeft: "clamp", extrapolateRight: "clamp",
+                  easing: Easing.out(Easing.exp),
                 });
 
                 return (
-                  <div
-                    key={speaker.name}
-                    style={{
-                      opacity,
-                      transform: `scale(${scale}) translate(${slideX}px, ${slideY}px)`,
-                      display: "flex",
-                      alignItems: "center",
-                      gap: isPortrait ? 14 : 18,
-                      background: `${theme.colors.background}dd`,
-                      backdropFilter: "blur(12px)",
-                      borderRadius: 14,
-                      padding: isPortrait ? "14px 18px" : "18px 24px",
-                      borderLeft: `4px solid ${theme.colors.accent}`,
-                      boxShadow: `0 4px 20px ${theme.colors.background}88`,
-                    }}
-                  >
+                  <div style={{
+                    position: "absolute",
+                    ...(isPortrait
+                      ? { bottom: "8%", left: 28, right: 28 }
+                      : { top: "50%", right: 48, transform: `translateY(-50%)` }),
+                    zIndex: 20,
+                    opacity,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: isPortrait ? 20 : 28,
+                    background: `${theme.colors.background}ee`,
+                    backdropFilter: "blur(16px)",
+                    borderRadius: 16,
+                    padding: isPortrait ? "20px 24px" : "28px 36px",
+                    borderLeft: `5px solid ${theme.colors.accent}`,
+                    boxShadow: `0 8px 40px ${theme.colors.background}, 0 0 60px ${theme.colors.accent}22`,
+                    transform: `scale(${scale}) translateX(${slideX}px)`,
+                  }}>
                     {speaker.imagePath && (
                       <img
                         src={speaker.imagePath}
                         style={{
-                          width: isPortrait ? 64 : 72,
-                          height: isPortrait ? 64 : 72,
+                          width: isPortrait ? 80 : 100,
+                          height: isPortrait ? 80 : 100,
                           borderRadius: "50%",
                           objectFit: "cover",
-                          border: `3px solid ${theme.colors.accent}88`,
+                          border: `3px solid ${theme.colors.accent}`,
                           flexShrink: 0,
+                          boxShadow: `0 0 20px ${theme.colors.accent}44`,
                         }}
                       />
                     )}
                     <div>
-                      <div
-                        style={{
-                          fontSize: isPortrait ? 22 : 26,
-                          fontWeight: 700,
-                          color: theme.colors.text,
-                          fontFamily: theme.typography.headingFont,
-                        }}
-                      >
+                      <div style={{
+                        fontSize: isPortrait ? 32 : 38,
+                        fontWeight: 800,
+                        color: theme.colors.text,
+                        fontFamily: theme.typography.headingFont,
+                        textShadow: "0 2px 10px rgba(0,0,0,0.5)",
+                      }}>
                         {speaker.name}
                       </div>
                       {(speaker.title || speaker.company) && (
-                        <div
-                          style={{
-                            fontSize: isPortrait ? 15 : 18,
-                            color: theme.colors.accent,
-                            fontFamily: theme.typography.bodyFont,
-                            opacity: 0.9,
-                            marginTop: 3,
-                          }}
-                        >
+                        <div style={{
+                          fontSize: isPortrait ? 18 : 22,
+                          color: theme.colors.accent,
+                          fontFamily: theme.typography.bodyFont,
+                          fontWeight: 500,
+                          marginTop: 6,
+                        }}>
                           {speaker.title && speaker.company
-                            ? `${speaker.title}, ${speaker.company}`
+                            ? `${speaker.title}`
                             : speaker.title || speaker.company}
+                        </div>
+                      )}
+                      {speaker.company && speaker.title && (
+                        <div style={{
+                          fontSize: isPortrait ? 16 : 19,
+                          color: theme.colors.text,
+                          fontFamily: theme.typography.bodyFont,
+                          opacity: 0.7,
+                          marginTop: 2,
+                        }}>
+                          {speaker.company}
                         </div>
                       )}
                     </div>
                   </div>
                 );
-              })}
-            </div>
-          </Sequence>
-        )}
+              })()}
 
-        {/* ============ PHASE 4: FINAL CARD ============ */}
-        <Sequence from={finalStart} durationInFrames={durationInFrames - finalStart}>
+              {/* White flash on speaker entrance */}
+              {(() => {
+                const lf = frame - sStart;
+                return lf < 3 ? (
+                  <AbsoluteFill style={{
+                    backgroundColor: theme.colors.accent,
+                    opacity: interpolate(lf, [0, 3], [0.15, 0], { extrapolateRight: "clamp" }),
+                    zIndex: 19,
+                  }} />
+                ) : null;
+              })()}
+            </Sequence>
+          );
+        })}
+
+        {/* ═══════════ BEAT 4: FINAL CARD ═══════════ */}
+        <Sequence from={FINAL_START} durationInFrames={durationInFrames - FINAL_START}>
           {(() => {
-            const localF = frame - finalStart;
-            const cardOpacity = ease(frame, finalStart, 15, 0, 1);
+            const lf = frame - FINAL_START;
+            const cardOp = clamp(frame, FINAL_START, 12, 0, 1);
 
             return (
-              <div
-                style={{
-                  position: "absolute",
-                  bottom: isPortrait ? "5%" : "8%",
-                  left: isPortrait ? 32 : 48,
-                  zIndex: 20,
-                  opacity: cardOpacity,
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                  <div
-                    style={{
-                      fontSize: isPortrait ? 18 : 22,
-                      fontWeight: 600,
-                      color: theme.colors.text,
-                      fontFamily: theme.typography.bodyFont,
-                    }}
-                  >
+              <div style={{
+                position: "absolute",
+                bottom: isPortrait ? "5%" : "8%",
+                left: isPortrait ? 28 : 48,
+                right: isPortrait ? 28 : "auto",
+                zIndex: 25,
+                opacity: cardOp,
+              }}>
+                {/* Date + venue */}
+                <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
+                  <div style={{
+                    fontSize: isPortrait ? 24 : 28,
+                    fontWeight: 700,
+                    color: theme.colors.text,
+                    fontFamily: theme.typography.headingFont,
+                    textShadow: "0 2px 20px rgba(0,0,0,0.8)",
+                  }}>
                     {eventDate}
                   </div>
                   {eventVenue && (
                     <>
-                      <div
-                        style={{
-                          width: 6,
-                          height: 6,
-                          borderRadius: "50%",
-                          background: theme.colors.accent,
-                        }}
-                      />
-                      <div
-                        style={{
-                          fontSize: isPortrait ? 18 : 22,
-                          fontWeight: 400,
-                          color: theme.colors.text,
-                          fontFamily: theme.typography.bodyFont,
-                          opacity: 0.8,
-                        }}
-                      >
+                      <div style={{
+                        width: 8, height: 8, borderRadius: "50%",
+                        background: theme.colors.accent,
+                      }} />
+                      <div style={{
+                        fontSize: isPortrait ? 22 : 26,
+                        fontWeight: 500,
+                        color: theme.colors.text,
+                        fontFamily: theme.typography.bodyFont,
+                        opacity: 0.85,
+                        textShadow: "0 2px 20px rgba(0,0,0,0.8)",
+                      }}>
                         {eventVenue}
                       </div>
                     </>
                   )}
                 </div>
-                <div
-                  style={{
-                    fontSize: isPortrait ? 13 : 15,
-                    color: theme.colors.accent,
-                    fontFamily: theme.typography.bodyFont,
-                    fontWeight: 600,
-                    letterSpacing: 3,
-                    textTransform: "uppercase",
-                    marginTop: 8,
-                    opacity: ease(frame, finalStart + 10, 15, 0, 0.8),
-                  }}
-                >
+                {/* Conference brand */}
+                <div style={{
+                  fontSize: isPortrait ? 16 : 18,
+                  color: theme.colors.accent,
+                  fontFamily: theme.typography.bodyFont,
+                  fontWeight: 700,
+                  letterSpacing: 4,
+                  textTransform: "uppercase",
+                  marginTop: 10,
+                  opacity: clamp(frame, FINAL_START + 8, 12, 0, 0.9),
+                }}>
                   {conferenceName}
                 </div>
               </div>
@@ -417,20 +401,16 @@ export const EventIntro: React.FC<EventIntroProps> = ({
           })()}
         </Sequence>
 
-        {/* ============ ACCENT BAR ============ */}
-        <div
-          style={{
-            position: "absolute",
-            bottom: 0,
-            left: 0,
-            right: 0,
-            height: 4,
-            background: `linear-gradient(90deg, ${theme.colors.accent}, ${theme.colors.primary}88, transparent)`,
-            transform: `scaleX(${ease(frame, 5, 30, 0, 1)})`,
-            transformOrigin: "left",
-            zIndex: 30,
-          }}
-        />
+        {/* ═══════════ BOTTOM ACCENT BAR ═══════════ */}
+        <div style={{
+          position: "absolute",
+          bottom: 0, left: 0, right: 0,
+          height: 5,
+          background: `linear-gradient(90deg, ${theme.colors.accent}, ${theme.colors.primary}66, transparent)`,
+          transform: `scaleX(${clamp(frame, 3, 25, 0, 1)})`,
+          transformOrigin: "left",
+          zIndex: 30,
+        }} />
       </div>
     </AbsoluteFill>
   );
