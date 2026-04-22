@@ -232,19 +232,48 @@ export async function fetchEventPosters(
   eventId: string
 ): Promise<string[]> {
   const { data, error } = await supabase
-    .from("image_generations")
-    .select("metadata")
+    .from("event_posters")
+    .select("image_url")
     .eq("event_id", eventId)
-    .eq("generation_type", "poster");
+    .eq("published", true)
+    .order("sort_order", { ascending: true });
 
   if (error) throw error;
 
-  const urls = new Set<string>();
-  for (const row of data ?? []) {
-    const url = (row.metadata as any)?.result_url;
-    if (url) urls.add(url);
-  }
-  return Array.from(urls);
+  return (data ?? [])
+    .map((row) => row.image_url as string)
+    .filter(Boolean);
+}
+
+export interface SponsorResult {
+  name: string;
+  logoUrl: string;
+  tier: string;
+}
+
+export async function fetchConferenceSponsors(
+  conferenceId: string
+): Promise<SponsorResult[]> {
+  const { data, error } = await supabase
+    .from("conference_sponsors")
+    .select("tier_type, display_order, organization:organization_id(name, logo_url, logo_light_url, preferred_display_logo_url)")
+    .eq("conference_id", conferenceId)
+    .order("display_order", { ascending: true });
+
+  if (error) throw error;
+
+  return (data ?? [])
+    .filter((row) => row.organization)
+    .map((row) => {
+      const org = row.organization as any;
+      const logoUrl = org.preferred_display_logo_url || org.logo_light_url || org.logo_url;
+      return {
+        name: org.name ?? "",
+        logoUrl: logoUrl ?? "",
+        tier: row.tier_type ?? "",
+      };
+    })
+    .filter((s) => s.logoUrl);
 }
 
 export async function fetchEventHoldingSlides(

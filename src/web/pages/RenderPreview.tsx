@@ -5,12 +5,13 @@ import { EventIntro } from "../../remotion/compositions/EventIntro.js";
 import {
   FORMAT_DIMENSIONS,
   DEFAULT_FPS,
-  INTRO_DURATION_SECONDS,
+  computeIntroDuration,
 } from "../../remotion/lib/types.js";
 import type {
   EventIntroProps,
   OutputFormat,
   ThemeConfig,
+  SponsorInfo,
 } from "../../remotion/lib/types.js";
 import type { ConferenceSummary, EventSummary, SpeakerSummary } from "../../shared/api-types.js";
 
@@ -44,6 +45,7 @@ export const RenderPreview: React.FC = () => {
   const [speakers, setSpeakers] = useState<SpeakerSummary[]>([]);
   const [posterUrls, setPosterUrls] = useState<string[]>([]);
   const [holdingSlideUrls, setHoldingSlideUrls] = useState<string[]>([]);
+  const [sponsors, setSponsors] = useState<SponsorInfo[]>([]);
   const [rendering, setRendering] = useState(false);
   const [renderStatus, setRenderStatus] = useState<string | null>(null);
   const pendingEventId = searchParams.get("event");
@@ -61,6 +63,18 @@ export const RenderPreview: React.FC = () => {
       .then((r) => r.json())
       .then(setConferences);
   }, []);
+
+  // Fetch sponsors when conference changes
+  useEffect(() => {
+    if (!selectedConference) {
+      setSponsors([]);
+      return;
+    }
+    fetch(`/api/assets/conferences/${selectedConference}/sponsors`)
+      .then((r) => r.json())
+      .then(setSponsors)
+      .catch(console.error);
+  }, [selectedConference]);
 
   // Fetch event-specific speakers and posters when event changes
   useEffect(() => {
@@ -113,6 +127,18 @@ export const RenderPreview: React.FC = () => {
       }
     : defaultTheme;
 
+  const speakerProps = speakers.map((s) => ({
+    name: s.name,
+    title: s.title ?? undefined,
+    company: s.company ?? undefined,
+    imagePath: s.imageUrl ?? undefined,
+    holdingSlideUrl: s.holdingSlideUrl,
+    talkTitle: s.talkTitle,
+  }));
+
+  const durationSeconds = computeIntroDuration(speakerProps.length, sponsors.length > 0);
+  const durationInFrames = durationSeconds * DEFAULT_FPS;
+
   const introProps: EventIntroProps = {
     eventName: selectedEvent?.name ?? "Select an event",
     eventTagline: selectedEvent?.tagline ?? undefined,
@@ -128,14 +154,8 @@ export const RenderPreview: React.FC = () => {
     conferenceName: conference?.name ?? "Deep Tech Week",
     posterUrls,
     holdingSlideUrls,
-    speakers: speakers.map((s) => ({
-      name: s.name,
-      title: s.title ?? undefined,
-      company: s.company ?? undefined,
-      imagePath: s.imageUrl ?? undefined,
-      holdingSlideUrl: s.holdingSlideUrl,
-      talkTitle: s.talkTitle,
-    })),
+    speakers: speakerProps,
+    sponsors,
     artwork: {
       wide: selectedEvent?.imagePaths?.wide,
       tall: selectedEvent?.imagePaths?.tall,
@@ -143,7 +163,7 @@ export const RenderPreview: React.FC = () => {
       tile: selectedEvent?.tileImageUrl ?? undefined,
     },
     theme,
-    durationInFrames: INTRO_DURATION_SECONDS * DEFAULT_FPS,
+    durationInFrames,
     fps: DEFAULT_FPS,
   };
 
@@ -228,6 +248,10 @@ export const RenderPreview: React.FC = () => {
         >
           {rendering ? "Rendering..." : "Render Video"}
         </button>
+
+        <span style={{ alignSelf: "center", fontSize: 13, color: "#888" }}>
+          {durationSeconds}s &bull; {speakers.length} speakers &bull; {sponsors.length} sponsors &bull; {posterUrls.length} posters
+        </span>
       </div>
 
       {renderStatus && (
@@ -248,7 +272,7 @@ export const RenderPreview: React.FC = () => {
         <Player
           component={EventIntro as any}
           inputProps={introProps}
-          durationInFrames={INTRO_DURATION_SECONDS * DEFAULT_FPS}
+          durationInFrames={durationInFrames}
           fps={DEFAULT_FPS}
           compositionWidth={dims.width}
           compositionHeight={dims.height}

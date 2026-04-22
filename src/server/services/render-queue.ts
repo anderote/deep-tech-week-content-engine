@@ -4,7 +4,7 @@ import { renderMedia, selectComposition } from "@remotion/renderer";
 import { ensureDir } from "./storage.js";
 import type { RenderJob } from "../../shared/api-types.js";
 import type { OutputFormat, EventIntroProps } from "../../remotion/lib/types.js";
-import { FORMAT_DIMENSIONS, DEFAULT_FPS, INTRO_DURATION_SECONDS } from "../../remotion/lib/types.js";
+import { FORMAT_DIMENSIONS, DEFAULT_FPS } from "../../remotion/lib/types.js";
 
 let bundleLocation: string | null = null;
 const jobs: Map<string, RenderJob> = new Map();

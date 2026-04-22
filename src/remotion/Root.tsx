@@ -4,7 +4,7 @@ import { EventIntro } from "./compositions/EventIntro.js";
 import {
   FORMAT_DIMENSIONS,
   DEFAULT_FPS,
-  INTRO_DURATION_SECONDS,
+  computeIntroDuration,
 } from "./lib/types.js";
 import type { EventIntroProps, OutputFormat } from "./lib/types.js";
 
@@ -30,16 +30,20 @@ const defaultTheme: EventIntroProps["theme"] = {
   },
 };
 
+const defaultSpeakers = [
+  { name: "Jane Chen", company: "Anthropic", title: "Research Lead", talkTitle: "Building Safer AI Systems" },
+  { name: "Alex Rivera", company: "NVIDIA", title: "VP Engineering", talkTitle: "The Next Generation of Compute" },
+];
+
+const defaultDuration = computeIntroDuration(defaultSpeakers.length, false);
+
 const defaultProps: EventIntroProps = {
   eventName: "The Future of AI Infrastructure",
   eventTagline: "Building the next generation of compute",
-  eventDate: "June 15, 2026 • 6:00 PM",
+  eventDate: "June 15, 2026 \u2022 6:00 PM",
   eventVenue: "The Mint, San Francisco",
   conferenceName: "Deep Tech Week NYC 2026",
-  speakers: [
-    { name: "Jane Chen", company: "Anthropic", title: "Research Lead" },
-    { name: "Alex Rivera", company: "NVIDIA", title: "VP Engineering" },
-  ],
+  speakers: defaultSpeakers,
   artwork: {
     wide: "https://placehold.co/1920x1080/1a1a2e/FFDC47?text=Wide+Artwork",
     square: "https://placehold.co/1080x1080/1a1a2e/FFDC47?text=Square+Artwork",
@@ -47,8 +51,9 @@ const defaultProps: EventIntroProps = {
   },
   posterUrls: [],
   holdingSlideUrls: [],
+  sponsors: [],
   theme: defaultTheme,
-  durationInFrames: INTRO_DURATION_SECONDS * DEFAULT_FPS,
+  durationInFrames: defaultDuration * DEFAULT_FPS,
   fps: DEFAULT_FPS,
 };
 
@@ -63,9 +68,8 @@ export const RemotionRoot: React.FC = () => {
           <Composition
             key={`event-intro-${format}`}
             id={`event-intro-${format}`}
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             component={EventIntro as any}
-            durationInFrames={INTRO_DURATION_SECONDS * DEFAULT_FPS}
+            durationInFrames={defaultDuration * DEFAULT_FPS}
             fps={DEFAULT_FPS}
             width={dims.width}
             height={dims.height}

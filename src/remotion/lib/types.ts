@@ -21,12 +21,19 @@ export interface ThemeConfig {
   logo?: string;
 }
 
+export interface SponsorInfo {
+  name: string;
+  logoUrl: string;
+  tier: string;
+}
+
 export interface EventIntroProps {
   eventName: string;
   eventTagline?: string;
   eventDate: string;
   eventVenue?: string;
   conferenceName: string;
+  conferenceLogoUrl?: string;
   speakers: Array<{
     name: string;
     title?: string;
@@ -41,11 +48,17 @@ export interface EventIntroProps {
     square?: string;
     tile?: string;   // Luma cover image (fallback)
   };
-  posterUrls: string[];        // Generated poster images for the event
+  posterUrls: string[];        // Published event poster images
   holdingSlideUrls: string[];  // Per-segment holding slides
+  sponsors: SponsorInfo[];     // Conference sponsors for closing card
   theme: ThemeConfig;
   durationInFrames: number;
   fps: number;
+}
+
+/** Compute dynamic duration: ~10s base + 2s per speaker + 3s for sponsors if present */
+export function computeIntroDuration(speakerCount: number, hasSponsors: boolean): number {
+  return 10 + (speakerCount * 2) + (hasSponsors ? 3 : 0);
 }
 
 export type OutputFormat = "landscape" | "portrait" | "square";

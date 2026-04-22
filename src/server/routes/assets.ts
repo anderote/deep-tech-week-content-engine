@@ -9,6 +9,7 @@ import {
   fetchPosters,
   fetchPosterStyles,
   fetchArtwork,
+  fetchConferenceSponsors,
   syncConferenceAssets,
 } from "../services/asset-pipeline.js";
 
@@ -45,6 +46,15 @@ router.get("/conferences/:id/posters", async (req, res) => {
   try {
     const posters = await fetchPosters(req.params.id);
     res.json(posters);
+  } catch (err) {
+    res.status(500).json({ error: String(err) });
+  }
+});
+
+router.get("/conferences/:id/sponsors", async (req, res) => {
+  try {
+    const sponsors = await fetchConferenceSponsors(req.params.id);
+    res.json(sponsors);
   } catch (err) {
     res.status(500).json({ error: String(err) });
   }
