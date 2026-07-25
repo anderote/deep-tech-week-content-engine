@@ -3,11 +3,13 @@ import { BrowserRouter, Routes, Route, Link, useLocation } from "react-router-do
 import { AssetBrowser } from "./pages/AssetBrowser.js";
 import { RenderPreview } from "./pages/RenderPreview.js";
 import { OutputLibrary } from "./pages/OutputLibrary.js";
+import { Storyboards } from "./pages/Storyboards.js";
 
 const navItems = [
   { path: "/", label: "Assets" },
   { path: "/preview", label: "Preview" },
   { path: "/outputs", label: "Outputs" },
+  { path: "/storyboards", label: "Storyboards" },
 ];
 
 const Nav: React.FC = () => {
@@ -53,6 +55,7 @@ export const App: React.FC = () => {
           <Route path="/" element={<AssetBrowser />} />
           <Route path="/preview" element={<RenderPreview />} />
           <Route path="/outputs" element={<OutputLibrary />} />
+          <Route path="/storyboards" element={<Storyboards />} />
         </Routes>
       </main>
     </BrowserRouter>

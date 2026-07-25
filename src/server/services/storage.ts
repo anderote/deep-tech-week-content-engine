@@ -7,18 +7,31 @@ export async function ensureDir(dir: string): Promise<void> {
   await fs.mkdir(dir, { recursive: true });
 }
 
+// Resolve a caller-supplied relative path against ASSETS_DIR and reject it
+// if it escapes that directory (e.g. "../../.env"). Generated paths are
+// persisted as plain strings in storyboard JSON and can arrive from
+// untrusted client PUT requests, so every filesystem access derived from
+// them must be confined to ASSETS_DIR.
+function resolveWithinAssets(relativePath: string): string {
+  const fullPath = path.resolve(ASSETS_DIR, relativePath);
+  if (fullPath !== ASSETS_DIR && !fullPath.startsWith(ASSETS_DIR + path.sep)) {
+    throw new Error(`Refusing to access path outside assets directory: ${relativePath}`);
+  }
+  return fullPath;
+}
+
 export async function writeFile(
   relativePath: string,
   data: Buffer
 ): Promise<string> {
-  const fullPath = path.join(ASSETS_DIR, relativePath);
+  const fullPath = resolveWithinAssets(relativePath);
   await ensureDir(path.dirname(fullPath));
   await fs.writeFile(fullPath, data);
   return fullPath;
 }
 
 export async function readFile(relativePath: string): Promise<Buffer> {
-  return fs.readFile(path.join(ASSETS_DIR, relativePath));
+  return fs.readFile(resolveWithinAssets(relativePath));
 }
 
 export async function listFiles(prefix: string): Promise<string[]> {
@@ -43,5 +56,5 @@ export async function fileExists(relativePath: string): Promise<boolean> {
 }
 
 export function getAbsolutePath(relativePath: string): string {
-  return path.join(ASSETS_DIR, relativePath);
+  return resolveWithinAssets(relativePath);
 }

@@ -11,6 +11,8 @@ export default defineConfig({
     port: 3001,
     proxy: {
       "/api": "http://localhost:4001",
+      "/assets": "http://localhost:4001",
+      "/audio": "http://localhost:4001",
     },
   },
 });

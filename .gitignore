@@ -4,3 +4,6 @@ assets/source/
 assets/output/
 .env
 .superpowers/
+assets/generated/
+audio/*
+!audio/.gitkeep

@@ -4,6 +4,7 @@ import dotenv from "dotenv";
 import assetsRouter from "./routes/assets.js";
 import jobsRouter from "./routes/jobs.js";
 import outputsRouter from "./routes/outputs.js";
+import storyboardsRouter from "./routes/storyboards.js";
 
 dotenv.config();
 
@@ -16,9 +17,13 @@ app.use(express.json());
 app.use("/api/assets", assetsRouter);
 app.use("/api/jobs", jobsRouter);
 app.use("/api/outputs", outputsRouter);
+app.use("/api/storyboards", storyboardsRouter);
 
 // Serve local source assets for Remotion preview
 app.use("/assets", express.static(path.resolve("assets")));
+
+// Serve user-provided soundtracks
+app.use("/audio", express.static(path.resolve("audio")));
 
 // Serve built dashboard in production
 app.use(express.static(path.resolve("dist/web")));

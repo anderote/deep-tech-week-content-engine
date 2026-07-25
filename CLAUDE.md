@@ -5,7 +5,7 @@ Media content engine for Deep Tech Week conferences. Reads from the shared Supab
 
 ## Commands
 ```bash
-npm run dev          # Start Express API server (port 4000)
+npm run dev          # Start Express API server (port 4001, from PORT in .env)
 npm run dev:studio   # Start Remotion Studio
 npm run dev:web      # Start Vite dashboard dev server (port 3001)
 npm run start        # Production server

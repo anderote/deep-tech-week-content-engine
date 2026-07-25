@@ -1,11 +1,15 @@
 import React from "react";
 import { Composition } from "remotion";
 import { EventIntro } from "./compositions/EventIntro.js";
+import { StoryboardVideo } from "./compositions/StoryboardVideo.js";
+import type { StoryboardVideoProps } from "./compositions/StoryboardVideo.js";
 import {
   FORMAT_DIMENSIONS,
   DEFAULT_FPS,
   computeIntroDuration,
 } from "./lib/types.js";
+import { computeSceneFrames, totalDurationInFrames } from "./lib/storyboard-timing.js";
+import { createEmptyStoryboard } from "../shared/storyboard-types.js";
 import type { EventIntroProps, OutputFormat } from "./lib/types.js";
 
 const defaultTheme: EventIntroProps["theme"] = {
@@ -74,6 +78,33 @@ export const RemotionRoot: React.FC = () => {
             width={dims.width}
             height={dims.height}
             defaultProps={defaultProps}
+          />
+        );
+      })}
+      {formats.map((format) => {
+        const dims = FORMAT_DIMENSIONS[format];
+        return (
+          <Composition
+            key={`storyboard-${format}`}
+            id={`storyboard-${format}`}
+            component={StoryboardVideo as any}
+            durationInFrames={30}
+            fps={DEFAULT_FPS}
+            width={dims.width}
+            height={dims.height}
+            defaultProps={{
+              storyboard: createEmptyStoryboard("Preview", "preview"),
+              assetBaseUrl: "http://localhost:4001",
+            }}
+            calculateMetadata={({ props }) => {
+              const p = props as unknown as StoryboardVideoProps;
+              const ranges = computeSceneFrames(
+                p.storyboard.scenes,
+                p.storyboard.audioCues,
+                DEFAULT_FPS
+              );
+              return { durationInFrames: totalDurationInFrames(ranges) };
+            }}
           />
         );
       })}

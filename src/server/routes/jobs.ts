@@ -17,6 +17,14 @@ router.post("/", async (req, res) => {
       return;
     }
 
+    // The client may send whatever asset base URL it guessed (e.g. a
+    // hardcoded port), which can mismatch the port this server is actually
+    // listening on. Server-side renders always fetch assets from this
+    // process, so force it to the real port when the client included one.
+    if (props.assetBaseUrl) {
+      props.assetBaseUrl = `http://localhost:${process.env.PORT ?? "4000"}`;
+    }
+
     const job = createRenderJob(compositionId, props, format);
     res.status(201).json(job);
   } catch (err) {
