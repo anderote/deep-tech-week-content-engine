@@ -5,6 +5,7 @@ import { ensureDir } from "./storage.js";
 import type { RenderJob } from "../../shared/api-types.js";
 import type { OutputFormat, EventIntroProps } from "../../remotion/lib/types.js";
 import { FORMAT_DIMENSIONS, DEFAULT_FPS } from "../../remotion/lib/types.js";
+import { webpackOverride } from "../../remotion/webpack-override.js";
 
 let bundleLocation: string | null = null;
 const jobs: Map<string, RenderJob> = new Map();
@@ -16,6 +17,7 @@ async function getBundleLocation(): Promise<string> {
   console.log("Bundling Remotion project...");
   bundleLocation = await bundle({
     entryPoint: path.resolve("src/remotion/index.ts"),
+    webpackOverride,
     onProgress: (progress) => {
       if (progress % 25 === 0) console.log(`Bundle progress: ${progress}%`);
     },
